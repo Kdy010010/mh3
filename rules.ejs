@@ -1,0 +1,58 @@
+<!DOCTYPE html>
+<html lang="ko">
+<head>
+  <meta charset="UTF-8"><meta name="viewport" content="width=device-width,initial-scale=1">
+  <title>규칙 – 모두함께</title>
+  <link rel="stylesheet" href="/style.css">
+</head>
+<body>
+<%- include('_nav') %>
+<main>
+  <h1>📋 커뮤니티 규칙</h1>
+
+  <div class="card" style="margin-bottom:20px">
+    <h2>📜 기본 규칙</h2>
+    <p>1. 서로를 존중합니다. 욕설·혐오 표현 금지.</p>
+    <p>2. 스팸/도배 금지. 같은 내용의 반복 게시 금지.</p>
+    <p>3. 불법 콘텐츠 게시 금지.</p>
+    <p>4. 운영자의 지시에 따릅니다.</p>
+    <p>5. 개인 정보 (타인) 무단 게시 금지.</p>
+  </div>
+
+  <div class="card" style="margin-bottom:20px">
+    <h2>👑 운영자</h2>
+    <div class="flex flex-wrap gap-2">
+      <% (admins||[]).forEach(a=>{ %>
+        <a href="/user/<%= a.username %>" class="badge badge-admin" style="font-size:13px;text-decoration:none">
+          👑 <%= a.nickname||a.username %>
+        </a>
+      <% }) %>
+      <% if(!(admins&&admins.length)){ %>
+        <span class="text-muted">운영자 없음</span>
+      <% } %>
+    </div>
+  </div>
+
+  <div class="card" style="margin-bottom:20px">
+    <h2>🔒 밴된 사용자</h2>
+    <% if(bans&&bans.length){ %>
+      <div class="flex flex-wrap gap-2">
+        <% bans.forEach(b=>{ %>
+          <span class="badge badge-danger">🔒 @<%= b %></span>
+        <% }) %>
+      </div>
+    <% } else { %>
+      <p class="text-muted">밴된 사용자가 없습니다.</p>
+    <% } %>
+  </div>
+
+  <% if(typeof user !== 'undefined' && user && user.role==='admin'){ %>
+    <div class="alert alert-info" style="margin-bottom:12px">
+      운영자로서 <a href="/admin">관리 패널</a>에서 더 많은 기능을 이용할 수 있습니다.
+    </div>
+  <% } %>
+
+  <a href="/" class="btn btn-ghost btn-sm">← 홈으로</a>
+</main>
+</body>
+</html>

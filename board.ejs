@@ -1,0 +1,81 @@
+<!DOCTYPE html>
+<html lang="ko">
+<head>
+  <meta charset="UTF-8"><meta name="viewport" content="width=device-width,initial-scale=1">
+  <title><%= board %> 뜰</title>
+  <link rel="stylesheet" href="/style.css">
+</head>
+<body>
+<%- include('_nav') %>
+<main>
+  <div class="flex justify-between items-center flex-wrap gap-2 mb-4">
+    <h1 style="margin:0">📂 <%= board %> 뜰</h1>
+    <div class="flex gap-2 items-center flex-wrap">
+      <a href="/groupchat/<%= board %>" class="btn btn-success btn-sm">👥 <%= board %> 단톡</a>
+      <% if(typeof user !== 'undefined' && user){ %>
+        <a href="/board/<%= board %>/new" class="btn btn-primary btn-sm">✏️ 새 글 작성</a>
+      <% } %>
+    </div>
+  </div>
+
+  <form class="search-form" action="/board/<%= board %>" method="get">
+    <input type="text" name="q" value="<%= q||'' %>" placeholder="제목·내용 검색…">
+    <button type="submit">🔍 검색</button>
+    <% if(q){ %>
+      <a href="/board/<%= board %>" class="btn btn-ghost btn-sm">✕ 초기화</a>
+    <% } %>
+  </form>
+
+  <% if(q){ %>
+    <p class="text-muted" style="font-size:14px;margin-bottom:12px">
+      "<strong><%= q %></strong>" 검색 결과 <%= total %>개
+    </p>
+  <% } %>
+
+  <ul class="post-list">
+    <% if(posts&&posts.length){ %>
+      <% posts.forEach(p=>{ %>
+        <li>
+          <a href="/board/<%= board %>/post/<%= p.id %>" class="post-title"><%= p.title %></a>
+          <div class="post-meta">
+            <% if(p.author&&p.author.username){ %>
+              <a href="/user/<%= p.author.username %>">
+                👤 <%= p.author.nickname||p.author.username %>
+              </a>
+            <% } %>
+            <span>🕐 <%= new Date(p.createdAt).toLocaleString() %></span>
+            <span class="views-badge">👁️ <%= p.views||0 %></span>
+            <span class="likes-badge">👍 <%= p.likes||0 %></span>
+            <span>💬 <%= (p.comments||[]).length %></span>
+          </div>
+        </li>
+      <% }) %>
+    <% } else { %>
+      <li style="text-align:center;padding:40px;color:var(--subtext)">
+        <%= q ? '검색 결과가 없습니다.' : '첫 번째 글을 작성해보세요!' %>
+      </li>
+    <% } %>
+  </ul>
+
+  <% if(totalPages>1){ %>
+    <div class="pagination">
+      <% if(page>1){ %><a href="/board/<%= board %>?q=<%= q||'' %>&page=<%= page-1 %>">‹</a><% } %>
+      <% for(let i=1;i<=totalPages;i++){ %>
+        <% if(i===page){ %>
+          <span class="current"><%= i %></span>
+        <% } else if(Math.abs(i-page)<=2||i===1||i===totalPages){ %>
+          <a href="/board/<%= board %>?q=<%= q||'' %>&page=<%= i %>"><%= i %></a>
+        <% } else if(Math.abs(i-page)===3){ %>
+          <span style="padding:0 4px;color:var(--subtext)">…</span>
+        <% } %>
+      <% } %>
+      <% if(page<totalPages){ %><a href="/board/<%= board %>?q=<%= q||'' %>&page=<%= page+1 %>">›</a><% } %>
+    </div>
+  <% } %>
+
+  <div style="margin-top:20px">
+    <a href="/" class="btn btn-ghost btn-sm">← 홈으로</a>
+  </div>
+</main>
+</body>
+</html>

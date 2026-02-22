@@ -1,0 +1,39 @@
+<!DOCTYPE html>
+<html lang="ko">
+<head>
+  <meta charset="UTF-8"><meta name="viewport" content="width=device-width,initial-scale=1">
+  <title>단톡 열람: <%= room %></title>
+  <link rel="stylesheet" href="/style.css">
+</head>
+<body>
+<%- include('_nav') %>
+<main>
+  <div class="flex justify-between items-center mb-4 flex-wrap gap-2">
+    <h1 style="margin:0">👥 <%= room %> 방 열람</h1>
+    <div class="flex gap-2">
+      <a href="/groupchat/<%= room %>" class="btn btn-success btn-sm">라이브 입장</a>
+      <a href="/admin/groupchats" class="btn btn-ghost btn-sm">← 목록</a>
+    </div>
+  </div>
+
+  <div class="alert alert-warning">👁️ 운영자 전용 단톡 열람 모드 (최근 500개)</div>
+
+  <div id="gcLog" class="chat-log" style="height:72vh">
+    <% (msgs||[]).forEach(m=>{ %>
+      <div class="msg peer" style="max-width:85%">
+        <div class="sender-name">@<%= m.from %> (<%= m.nickname||m.from %>)</div>
+        <div class="bubble"><%= m.message %></div>
+        <div class="msg-time"><%= new Date(m.createdAt).toLocaleString() %></div>
+      </div>
+    <% }) %>
+    <% if(!msgs||!msgs.length){ %>
+      <p class="text-muted text-center" style="padding:40px">메시지가 없습니다.</p>
+    <% } %>
+  </div>
+</main>
+<script>
+  const log=document.getElementById('gcLog');
+  if(log) log.scrollTop=log.scrollHeight;
+</script>
+</body>
+</html>

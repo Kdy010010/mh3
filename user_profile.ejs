@@ -1,0 +1,171 @@
+<!DOCTYPE html>
+<html lang="ko">
+<head>
+  <meta charset="UTF-8"><meta name="viewport" content="width=device-width,initial-scale=1">
+  <title><%= profile.nickname %>님의 프로필</title>
+  <link rel="stylesheet" href="/style.css">
+</head>
+<body>
+<%- include('_nav') %>
+<main>
+  <div class="profile-header">
+    <div class="avatar"><%= profile.nickname.charAt(0).toUpperCase() %></div>
+    <div class="profile-info">
+      <div class="profile-name">
+        <%= profile.nickname %>
+        <% if(profile.role==='admin'){ %>
+          <span class="badge badge-admin">👑 운영자</span>
+        <% } %>
+        <% if(typeof isBanned !== 'undefined' && isBanned){ %>
+          <span class="badge badge-danger">🔒 밴됨</span>
+        <% } %>
+      </div>
+      <div class="profile-username">@<%= profile.username %></div>
+      <% if(profile.bio){ %><p style="margin-top:6px;font-size:14px;color:var(--subtext)"><%= profile.bio %></p><% } %>
+      <div class="profile-stats" style="margin-top:12px">
+        <div class="profile-stat"><span class="num"><%= (following||[]).length %></span><span class="lbl">팔로잉</span></div>
+        <div class="profile-stat"><span class="num"><%= (followers||[]).length %></span><span class="lbl">팔로워</span></div>
+        <div class="profile-stat"><span class="num"><%= (posts||[]).length %></span><span class="lbl">작성글</span></div>
+      </div>
+    </div>
+    <div style="display:flex;flex-direction:column;gap:8px;align-self:flex-start">
+      <% if(typeof user !== 'undefined' && user && user.username !== profile.username){ %>
+        <form action="/<%= iFollow?'unfollow':'follow' %>/<%= profile.username %>" method="post">
+          <button type="submit" class="btn <%= iFollow?'btn-ghost':'btn-primary' %> btn-sm">
+            <%= iFollow ? '언팔로우' : '+ 팔로우' %>
+          </button>
+        </form>
+        <a href="#dm" class="btn btn-success btn-sm" onclick="openDmTab()">💬 DM 보내기</a>
+      <% } %>
+    </div>
+  </div>
+
+  <!-- 탭 -->
+  <div class="tabs">
+    <a href="#posts" class="tab active" onclick="switchTab(event,'posts')">📝 작성글</a>
+    <% if(typeof user !== 'undefined' && user && user.username !== profile.username){ %>
+      <a href="#dm" class="tab" id="dmTab" onclick="switchTab(event,'dm')">💬 DM 채팅</a>
+    <% } %>
+  </div>
+
+  <!-- 작성글 -->
+  <div id="posts" class="tab-panel">
+    <% if(posts&&posts.length){ %>
+      <ul class="post-list">
+        <% posts.forEach(p=>{ %>
+          <li>
+            <a href="/board/<%= p.board %>/post/<%= p.id %>" class="post-title"><%= p.title %></a>
+            <div class="post-meta">
+              <span class="badge badge-primary"><%= p.board %></span>
+              <span>🕐 <%= new Date(p.createdAt).toLocaleString() %></span>
+              <span>👍 <%= p.likes||0 %></span>
+              <span>💬 <%= (p.comments||[]).length %></span>
+            </div>
+          </li>
+        <% }) %>
+      </ul>
+    <% } else { %>
+      <p class="text-muted text-center" style="padding:30px">작성한 글이 없습니다.</p>
+    <% } %>
+  </div>
+
+  <!-- DM 채팅 탭 -->
+  <% if(typeof user !== 'undefined' && user && user.username !== profile.username){ %>
+    <div id="dm" class="tab-panel hidden">
+      <section class="chat-wrap">
+        <h3>💬 @<%= profile.username %> 님과의 채팅</h3>
+        <div id="chatLog" class="chat-log" aria-live="polite"></div>
+        <div class="chat-input">
+          <textarea id="chatMsg" placeholder="메시지 입력… (Enter=전송, Shift+Enter=줄바꿈)"></textarea>
+          <button id="chatSend" class="send-btn" type="button">전송</button>
+        </div>
+      </section>
+    </div>
+  <% } %>
+</main>
+
+<script>
+function switchTab(e,id){
+  e.preventDefault();
+  document.querySelectorAll('.tab-panel').forEach(p=>p.classList.add('hidden'));
+  document.querySelectorAll('.tab').forEach(t=>t.classList.remove('active'));
+  document.getElementById(id).classList.remove('hidden');
+  e.currentTarget.classList.add('active');
+  history.replaceState(null,'','#'+id);
+}
+function openDmTab(){
+  const dmTab=document.getElementById('dmTab');
+  if(dmTab) dmTab.click();
+}
+(function(){
+  const h=location.hash.replace('#','');
+  if(h&&document.getElementById(h)){
+    document.querySelectorAll('.tab-panel').forEach(p=>p.classList.add('hidden'));
+    document.getElementById(h).classList.remove('hidden');
+    document.querySelectorAll('.tab').forEach(t=>t.classList.remove('active'));
+    const a=document.querySelector(`[href="#${h}"]`);
+    if(a) a.classList.add('active');
+  }
+})();
+</script>
+
+<!-- 실시간 DM 스크립트 -->
+<script>
+(function(){
+  const ME = '<%- (typeof user !== "undefined" && user) ? user.username : "" %>';
+  const PEER = '<%- profile.username %>';
+  if(!ME || ME===PEER) return;
+
+  const logEl=document.getElementById('chatLog');
+  const msgEl=document.getElementById('chatMsg');
+  const sendBtn=document.getElementById('chatSend');
+  if(!logEl||!msgEl||!sendBtn) return;
+
+  function renderMsg(m){
+    const isMe=m.from===ME;
+    const wrap=document.createElement('div');
+    wrap.className='msg '+(isMe?'me':'peer');
+    wrap.innerHTML=`
+      <div class="sender-name">${isMe?'나':'@'+m.from}</div>
+      <div class="bubble">${escHtml(m.message)}</div>
+      <div class="msg-time">${new Date(m.createdAt).toLocaleString()}</div>`;
+    logEl.appendChild(wrap);
+  }
+  function escHtml(s){ const d=document.createElement('div');d.textContent=s;return d.innerHTML; }
+  function scrollBottom(){ logEl.scrollTop=logEl.scrollHeight; }
+
+  // 히스토리 로드
+  fetch('/api/dm/'+encodeURIComponent(PEER)+'?limit=500')
+    .then(r=>r.json()).then(list=>{list.forEach(renderMsg);scrollBottom();}).catch(()=>{});
+
+  // 소켓 (전역 소켓 재사용)
+  function getSocket(){
+    if(window._socket) return window._socket;
+    window._socket=io({query:{username:ME}});
+    return window._socket;
+  }
+  const socket=getSocket();
+  socket.emit('chat:join',{peer:PEER});
+
+  socket.on('chat:new',(m)=>{
+    if(!((m.from===ME&&m.to===PEER)||(m.from===PEER&&m.to===ME))) return;
+    renderMsg(m); scrollBottom();
+  });
+
+  function send(){
+    const text=(msgEl.value||'').trim();
+    if(!text) return;
+    socket.emit('chat:send',{to:PEER,message:text});
+    renderMsg({from:ME,to:PEER,message:text,createdAt:new Date().toISOString()});
+    scrollBottom();
+    msgEl.value='';
+    msgEl.focus();
+  }
+  sendBtn.addEventListener('click',send);
+  msgEl.addEventListener('keydown',(e)=>{
+    if(e.key==='Enter'&&!e.shiftKey){e.preventDefault();send();}
+  });
+})();
+</script>
+</body>
+</html>

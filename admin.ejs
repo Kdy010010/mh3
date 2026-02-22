@@ -1,0 +1,196 @@
+<!DOCTYPE html>
+<html lang="ko">
+<head>
+  <meta charset="UTF-8"><meta name="viewport" content="width=device-width,initial-scale=1">
+  <title>관리자 패널</title>
+  <link rel="stylesheet" href="/style.css">
+</head>
+<body>
+<%- include('_nav') %>
+<main class="wide-main">
+  <h1>⚙️ 관리자 컨트롤 패널</h1>
+
+  <!-- 통계 카드 -->
+  <div class="admin-stats">
+    <div class="stat-card">
+      <span class="stat-num"><%= users.length %></span>
+      <div class="stat-lbl">👤 총 유저</div>
+    </div>
+    <div class="stat-card">
+      <span class="stat-num"><%= bans.length %></span>
+      <div class="stat-lbl">🔒 밴된 유저</div>
+    </div>
+    <div class="stat-card">
+      <span class="stat-num"><%= boardStats.length %></span>
+      <div class="stat-lbl">📂 게시판 수</div>
+    </div>
+    <div class="stat-card">
+      <span class="stat-num"><%= boardStats.reduce((s,b)=>s+b.posts,0) %></span>
+      <div class="stat-lbl">📝 총 게시글</div>
+    </div>
+    <div class="stat-card">
+      <span class="stat-num"><%= dmCount %></span>
+      <div class="stat-lbl">💬 총 DM</div>
+    </div>
+    <div class="stat-card">
+      <span class="stat-num"><%= gcCount %></span>
+      <div class="stat-lbl">👥 단톡 메시지</div>
+    </div>
+    <div class="stat-card">
+      <span class="stat-num"><span id="onlineCount">-</span></span>
+      <div class="stat-lbl" style="color:var(--success)">🟢 현재 접속</div>
+    </div>
+  </div>
+
+  <!-- 탭 -->
+  <div class="tabs">
+    <a href="?tab=users" class="tab <%= tab==='users'?'active':'' %>">👥 유저 관리</a>
+    <a href="?tab=boards" class="tab <%= tab==='boards'?'active':'' %>">📂 게시판 관리</a>
+    <a href="/admin/dms" class="tab">💬 DM 열람</a>
+    <a href="/admin/groupchats" class="tab">👥 단톡 열람</a>
+  </div>
+
+  <!-- ──── 유저 관리 탭 ──── -->
+  <% if(tab==='users'){ %>
+    <div style="overflow-x:auto">
+      <table class="user-table">
+        <thead>
+          <tr>
+            <th>아이디</th>
+            <th>닉네임</th>
+            <th>역할</th>
+            <th>상태</th>
+            <th>가입일</th>
+            <th>관리</th>
+          </tr>
+        </thead>
+        <tbody>
+          <% users.forEach(u=>{ %>
+            <tr>
+              <td><a href="/user/<%= u.username %>">@<%= u.username %></a></td>
+              <td><%= u.nickname||u.username %></td>
+              <td>
+                <% if(u.role==='admin'){ %>
+                  <span class="badge badge-admin">👑 운영자</span>
+                <% } else { %>
+                  <span class="badge badge-primary">일반</span>
+                <% } %>
+              </td>
+              <td>
+                <% if(u.isBanned){ %>
+                  <span class="badge badge-danger">🔒 밴</span>
+                <% } else { %>
+                  <span class="badge badge-success">정상</span>
+                <% } %>
+              </td>
+              <td style="font-size:12px;color:var(--subtext)">
+                <%= u.createdAt ? new Date(u.createdAt).toLocaleDateString() : '-' %>
+              </td>
+              <td>
+                <div class="action-group">
+                  <% if(u.username !== user.username){ %>
+                    <% if(u.role!=='admin'){ %>
+                      <form action="/admin/appoint/<%= u.username %>" method="post">
+                        <button type="submit" class="btn btn-warning btn-xs">👑 임명</button>
+                      </form>
+                    <% } else { %>
+                      <form action="/admin/demote/<%= u.username %>" method="post"
+                        onsubmit="return confirm('운영자 권한을 해제하시겠습니까?')">
+                        <button type="submit" class="btn btn-ghost btn-xs">해임</button>
+                      </form>
+                    <% } %>
+                    <% if(!u.isBanned){ %>
+                      <form action="/admin/ban/<%= u.username %>" method="post"
+                        onsubmit="return confirm('@<%= u.username %> 을(를) 밴하시겠습니까?')">
+                        <button type="submit" class="btn btn-danger btn-xs">🔒 밴</button>
+                      </form>
+                    <% } else { %>
+                      <form action="/admin/unban/<%= u.username %>" method="post">
+                        <button type="submit" class="btn btn-success btn-xs">🔓 언밴</button>
+                      </form>
+                    <% } %>
+                  <% } else { %>
+                    <span style="font-size:12px;color:var(--subtext)">(본인)</span>
+                  <% } %>
+                  <a href="/user/<%= u.username %>" class="btn btn-ghost btn-xs">프로필</a>
+                </div>
+              </td>
+            </tr>
+          <% }) %>
+        </tbody>
+      </table>
+    </div>
+
+    <!-- 직접 밴/임명 -->
+    <div style="display:grid;grid-template-columns:repeat(auto-fill,minmax(280px,1fr));gap:16px;margin-top:24px">
+      <div class="card">
+        <h3>🔒 직접 밴</h3>
+        <form action="/admin/ban/" method="post"
+          onsubmit="this.action='/admin/ban/'+document.getElementById('banUser').value;return true">
+          <div class="field">
+            <input type="text" id="banUser" placeholder="아이디 입력" required>
+          </div>
+          <button type="submit" class="btn btn-danger btn-sm">밴하기</button>
+        </form>
+      </div>
+      <div class="card">
+        <h3>🔓 언밴</h3>
+        <form action="/admin/unban/" method="post"
+          onsubmit="this.action='/admin/unban/'+document.getElementById('unbanUser').value;return true">
+          <div class="field">
+            <input type="text" id="unbanUser" placeholder="아이디 입력" required>
+          </div>
+          <button type="submit" class="btn btn-success btn-sm">언밴하기</button>
+        </form>
+      </div>
+      <div class="card">
+        <h3>👑 운영자 임명</h3>
+        <form action="/admin/appoint/" method="post"
+          onsubmit="this.action='/admin/appoint/'+document.getElementById('appointUser').value;return true">
+          <div class="field">
+            <input type="text" id="appointUser" placeholder="아이디 입력" required>
+          </div>
+          <button type="submit" class="btn btn-warning btn-sm"
+            onclick="return confirm('운영자로 임명하시겠습니까?')">임명하기</button>
+        </form>
+      </div>
+    </div>
+  <% } %>
+
+  <!-- ──── 게시판 관리 탭 ──── -->
+  <% if(tab==='boards'){ %>
+    <div style="overflow-x:auto">
+      <table class="user-table">
+        <thead>
+          <tr>
+            <th>게시판</th>
+            <th>게시글 수</th>
+            <th>관리</th>
+          </tr>
+        </thead>
+        <tbody>
+          <% boardStats.forEach(b=>{ %>
+            <tr>
+              <td><a href="/board/<%= b.name %>">📂 <%= b.name %></a></td>
+              <td><%= b.posts %>개</td>
+              <td>
+                <div class="action-group">
+                  <a href="/board/<%= b.name %>" class="btn btn-ghost btn-xs">보기</a>
+                  <form action="/admin/delete-board/<%= b.name %>" method="post"
+                    onsubmit="return confirm('게시판 「<%= b.name %>」을(를) 삭제하면 모든 글이 사라집니다. 정말 삭제하시겠습니까?')">
+                    <button type="submit" class="btn btn-danger btn-xs">🗑️ 삭제</button>
+                  </form>
+                </div>
+              </td>
+            </tr>
+          <% }) %>
+        </tbody>
+      </table>
+    </div>
+    <div style="margin-top:16px">
+      <a href="/newboard" class="btn btn-primary btn-sm">+ 새 게시판 만들기</a>
+    </div>
+  <% } %>
+</main>
+</body>
+</html>

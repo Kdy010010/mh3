@@ -1,0 +1,141 @@
+<!DOCTYPE html>
+<html lang="ko">
+<head>
+  <meta charset="UTF-8"><meta name="viewport" content="width=device-width,initial-scale=1">
+  <title><%= post.title %></title>
+  <link rel="stylesheet" href="/style.css">
+</head>
+<body>
+<%- include('_nav') %>
+<main>
+  <!-- 글 헤더 -->
+  <div class="card" style="margin-bottom:16px">
+    <div class="flex justify-between items-center flex-wrap gap-2 mb-4">
+      <span class="badge badge-primary">📂 <%= board %></span>
+      <div class="flex gap-2 flex-wrap">
+        <% if(typeof user !== 'undefined' && user){ %>
+          <% const isAuthor=post.author&&post.author.username===user.username; %>
+          <% const isAdmin=user.role==='admin'; %>
+          <% if(isAuthor||isAdmin){ %>
+            <form action="/board/<%= board %>/post/<%= post.id %>/delete" method="post"
+              onsubmit="return confirm('정말 삭제하시겠습니까?')">
+              <button type="submit" class="btn btn-danger btn-sm">🗑️ 삭제</button>
+            </form>
+          <% } %>
+        <% } %>
+      </div>
+    </div>
+
+    <h1 style="text-align:left;font-size:clamp(20px,4vw,28px);margin-bottom:12px"><%= post.title %></h1>
+
+    <div class="post-meta" style="margin-bottom:16px">
+      <% if(post.author&&post.author.username){ %>
+        <a href="/user/<%= post.author.username %>">👤 <%= post.author.nickname||post.author.username %></a>
+      <% } %>
+      <span>🕐 <%= new Date(post.createdAt).toLocaleString() %></span>
+      <span>👁️ <%= post.views||0 %> 조회</span>
+      <span>👍 <%= post.likes||0 %> / 👎 <%= post.dislikes||0 %></span>
+      <span>💬 <%= (post.comments||[]).length %> 댓글</span>
+    </div>
+
+    <hr style="margin:16px 0">
+
+    <!-- 본문 -->
+    <div style="line-height:1.8;font-size:15px;word-break:break-word;white-space:pre-wrap">
+      <%- post.content %>
+    </div>
+
+    <% if(post.file){ %>
+      <div style="margin-top:16px">
+        <a href="<%= post.file %>" class="btn btn-ghost btn-sm" download>📎 첨부파일 다운로드</a>
+      </div>
+    <% } %>
+
+    <hr style="margin:20px 0">
+
+    <!-- 반응 버튼 -->
+    <div class="reaction-bar">
+      <% if(typeof user !== 'undefined' && user){ %>
+        <%
+          const likedBy = post.likedBy||[];
+          const dislikedBy = post.dislikedBy||[];
+          const iLiked = likedBy.includes(user.username);
+          const iDisliked = dislikedBy.includes(user.username);
+        %>
+        <form action="/board/<%= board %>/post/<%= post.id %>/like" method="post" style="display:inline">
+          <button type="submit" class="reaction-btn <%= iLiked?'liked':'' %>">
+            👍 좋아요 <strong><%= post.likes||0 %></strong>
+          </button>
+        </form>
+        <form action="/board/<%= board %>/post/<%= post.id %>/dislike" method="post" style="display:inline">
+          <button type="submit" class="reaction-btn <%= iDisliked?'disliked':'' %>">
+            👎 싫어요 <strong><%= post.dislikes||0 %></strong>
+          </button>
+        </form>
+      <% } else { %>
+        <span class="reaction-btn" style="cursor:default">👍 <%= post.likes||0 %></span>
+        <span class="reaction-btn" style="cursor:default">👎 <%= post.dislikes||0 %></span>
+        <a href="/login" class="btn btn-ghost btn-sm">로그인 후 반응하기</a>
+      <% } %>
+    </div>
+  </div>
+
+  <!-- 댓글 -->
+  <div class="comment-section">
+    <h2>💬 댓글 <%= (post.comments||[]).length %>개</h2>
+
+    <% (post.comments||[]).forEach(comment=>{ %>
+      <div class="comment-item">
+        <div class="comment-content"><%- comment.content %></div>
+        <div class="comment-meta">
+          <% if(comment.author&&comment.author.username){ %>
+            <a href="/user/<%= comment.author.username %>">👤 <%= comment.author.nickname||comment.author.username %></a>
+          <% } %>
+          <span><%= new Date(comment.createdAt).toLocaleString() %></span>
+          <% if(typeof user !== 'undefined' && user){ %>
+            <% const canDelete=(comment.author&&comment.author.username===user.username)||user.role==='admin'; %>
+            <% if(canDelete){ %>
+              <form action="/board/<%= board %>/post/<%= post.id %>/comment/<%= comment.id %>/delete" method="post"
+                onsubmit="return confirm('댓글을 삭제하시겠습니까?')" style="margin:0">
+                <button type="submit" class="btn btn-danger btn-xs" style="margin:0">삭제</button>
+              </form>
+            <% } %>
+          <% } %>
+        </div>
+      </div>
+    <% }) %>
+
+    <% if(!(post.comments&&post.comments.length)){ %>
+      <p class="text-muted text-center" style="padding:20px">첫 댓글을 남겨보세요!</p>
+    <% } %>
+
+    <!-- 댓글 작성 -->
+    <% if(typeof user !== 'undefined' && user){ %>
+      <form action="/board/<%= board %>/post/<%= post.id %>/comment" method="post" style="margin-top:20px">
+        <div class="field">
+          <label>댓글 작성 (Ctrl+Enter 제출)</label>
+          <textarea name="comment" id="commentInput" placeholder="댓글을 입력하세요…" required></textarea>
+        </div>
+        <button type="submit" class="btn btn-primary">💬 댓글 달기</button>
+      </form>
+      <script>
+        document.getElementById('commentInput').addEventListener('keydown',function(e){
+          if((e.ctrlKey||e.metaKey)&&e.key==='Enter'){e.preventDefault();this.closest('form').submit();}
+        });
+      </script>
+    <% } else { %>
+      <div class="alert alert-info" style="margin-top:16px">
+        💡 <a href="/login">로그인</a> 후 댓글을 작성할 수 있습니다.
+      </div>
+    <% } %>
+  </div>
+
+  <div style="margin-top:24px;display:flex;gap:10px;flex-wrap:wrap">
+    <a href="/board/<%= board %>" class="btn btn-ghost btn-sm">← 목록으로</a>
+    <% if(typeof user !== 'undefined' && user){ %>
+      <a href="/board/<%= board %>/new" class="btn btn-primary btn-sm">✏️ 새 글 작성</a>
+    <% } %>
+  </div>
+</main>
+</body>
+</html>

@@ -1,0 +1,40 @@
+<!DOCTYPE html>
+<html lang="ko">
+<head>
+  <meta charset="UTF-8"><meta name="viewport" content="width=device-width,initial-scale=1">
+  <title>DM 전체 열람</title>
+  <link rel="stylesheet" href="/style.css">
+</head>
+<body>
+<%- include('_nav') %>
+<main>
+  <div class="flex justify-between items-center mb-4 flex-wrap gap-2">
+    <h1 style="margin:0">💬 DM 전체 열람</h1>
+    <a href="/admin" class="btn btn-ghost btn-sm">← 관리패널</a>
+  </div>
+
+  <div class="alert alert-warning">👁️ 운영자 전용: 모든 DM 대화를 열람하고 있습니다.</div>
+
+  <% if(list&&list.length){ %>
+    <% list.forEach(p=>{ %>
+      <a href="/admin/dm/<%= p.users[0] %>/<%= p.users[1] %>"
+        class="card" style="display:block;margin:10px 0;text-decoration:none;color:var(--text)">
+        <div class="flex justify-between items-center flex-wrap gap-2">
+          <div>
+            <strong>@<%= p.users[0] %></strong>
+            <span style="color:var(--subtext);margin:0 6px">↔</span>
+            <strong>@<%= p.users[1] %></strong>
+          </div>
+          <div class="flex gap-2 items-center">
+            <span class="badge badge-primary"><%= p.count %>개</span>
+            <span style="font-size:12px;color:var(--subtext)"><%= new Date(p.last).toLocaleString() %></span>
+          </div>
+        </div>
+      </a>
+    <% }) %>
+  <% } else { %>
+    <p class="text-muted text-center" style="padding:40px">DM 내역이 없습니다.</p>
+  <% } %>
+</main>
+</body>
+</html>

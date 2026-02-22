@@ -1,0 +1,29 @@
+<!DOCTYPE html>
+<html lang="ko">
+<head>
+  <meta charset="UTF-8"><meta name="viewport" content="width=device-width,initial-scale=1">
+  <title>새 뜰 만들기</title>
+  <link rel="stylesheet" href="/style.css">
+</head>
+<body>
+<%- include('_nav') %>
+<main>
+  <div style="max-width:420px;margin:0 auto">
+    <h1>📂 새 뜰 만들기</h1>
+    <div class="card">
+      <form action="/newboard" method="post">
+        <div class="field">
+          <label>뜰 이름 <small style="font-weight:400">(공백/특수문자 불가)</small></label>
+          <input type="text" name="board" required maxlength="30"
+            pattern="[^\\/:\*\?&quot;<>|\.\s]+" placeholder="예: game, music, dev">
+        </div>
+        <div class="flex gap-2">
+          <button type="submit" class="btn btn-primary">만들기</button>
+          <a href="/" class="btn btn-ghost">취소</a>
+        </div>
+      </form>
+    </div>
+  </div>
+</main>
+</body>
+</html>

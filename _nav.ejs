@@ -1,0 +1,91 @@
+<%
+// _nav.ejs – 공통 헤더/네비
+// res.locals.user, res.locals.unreadCount 사용
+%>
+<header>
+  <nav>
+    <a href="/">🏠 홈</a>
+    <a href="/board/notice">📢 공지</a>
+    <a href="/board/free">💬 자유뜰</a>
+    <a href="/board/question">❓ 질문뜰</a>
+    <a href="/groupchat" class="nav-chat">👥 단톡방</a>
+    <a href="/rules">📋 규칙</a>
+    <% if (typeof user !== 'undefined' && user) { %>
+      <% if (user.role === 'admin') { %>
+        <a href="/admin" class="nav-admin">⚙️ 관리패널</a>
+      <% } %>
+      <a href="/profile" class="nav-noti" style="position:relative">
+        🔔 알림
+        <% if (typeof unreadCount !== 'undefined' && unreadCount > 0) { %>
+          <span class="noti-badge" id="headerNotiCount"><%= unreadCount %></span>
+        <% } else { %>
+          <span class="noti-badge hidden" id="headerNotiCount">0</span>
+        <% } %>
+      </a>
+      <a href="/profile">👤 <%= user.nickname || user.username %></a>
+      <form action="/logout" method="post">
+        <button type="submit" class="nav-btn nav-logout">로그아웃</button>
+      </form>
+    <% } else { %>
+      <a href="/login">로그인</a>
+      <a href="/signup">회원가입</a>
+    <% } %>
+  </nav>
+</header>
+
+<!-- Toast container (global) -->
+<div class="toast-container" id="toastContainer"></div>
+
+<!-- Realtime socket (헤더 포함 시 자동 활성화) -->
+<script src="/socket.io/socket.io.js"></script>
+<script>
+(function(){
+  const ME = '<%- (typeof user !== "undefined" && user) ? user.username : "" %>';
+  if(!ME) return;
+
+  window._socket = io({query:{username:ME}});
+
+  // 온라인 수
+  window._socket.on('online:update',({count})=>{
+    const el=document.getElementById('onlineCount');
+    if(el) el.textContent=count;
+  });
+
+  // 실시간 알림 뱃지
+  window._socket.on('noti:new',(n)=>{
+    // 뱃지 +1
+    const badge=document.getElementById('headerNotiCount');
+    if(badge){
+      const cur=parseInt(badge.textContent)||0;
+      badge.textContent=cur+1;
+      badge.classList.remove('hidden');
+    }
+    // 토스트
+    const icons={dm:'💬',comment:'💬',like:'👍',dislike:'👎',follow:'👤'};
+    const msgs={
+      dm:`@${n.payload&&n.payload.from} 님의 DM`,
+      comment:`@${n.payload&&n.payload.from} 님이 댓글을 남겼습니다`,
+      like:`@${n.payload&&n.payload.from} 님이 좋아요를 눌렀습니다`,
+      dislike:`@${n.payload&&n.payload.from} 님이 싫어요를 눌렀습니다`,
+      follow:`@${n.payload&&n.payload.from} 님이 팔로우했습니다`
+    };
+    showToast(icons[n.type]||'🔔', msgs[n.type]||'새 알림',
+      n.type==='dm'?(n.payload.message||'').slice(0,80):'');
+  });
+
+  window.showToast=function(icon,title,msg){
+    const c=document.getElementById('toastContainer');
+    if(!c) return;
+    const t=document.createElement('div');
+    t.className='toast';
+    t.innerHTML=`<span class="toast-icon">${icon}</span>
+      <div class="toast-body">
+        <div class="toast-title">${title}</div>
+        ${msg?`<div class="toast-msg">${msg}</div>`:''}
+      </div>
+      <button class="toast-close" onclick="this.closest('.toast').remove()">×</button>`;
+    c.appendChild(t);
+    setTimeout(()=>{ t.classList.add('hiding'); setTimeout(()=>t.remove(),220); },4000);
+  };
+})();
+</script>

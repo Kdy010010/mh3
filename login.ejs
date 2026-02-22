@@ -1,0 +1,32 @@
+<!DOCTYPE html>
+<html lang="ko">
+<head>
+  <meta charset="UTF-8"><meta name="viewport" content="width=device-width,initial-scale=1">
+  <title>로그인 – 모두함께</title>
+  <link rel="stylesheet" href="/style.css">
+</head>
+<body>
+<%- include('_nav') %>
+<main>
+  <div style="max-width:420px;margin:0 auto">
+    <h1>🔐 로그인</h1>
+    <div class="card">
+      <form method="post" action="/login">
+        <div class="field">
+          <label>아이디</label>
+          <input type="text" name="username" required autofocus autocomplete="username">
+        </div>
+        <div class="field">
+          <label>비밀번호</label>
+          <input type="password" name="password" required autocomplete="current-password">
+        </div>
+        <button type="submit" class="btn btn-primary w-full" style="width:100%">로그인</button>
+      </form>
+      <p style="text-align:center;margin-top:16px;font-size:14px;color:var(--subtext)">
+        계정이 없으신가요? <a href="/signup">회원가입</a>
+      </p>
+    </div>
+  </div>
+</main>
+</body>
+</html>

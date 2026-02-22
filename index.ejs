@@ -1,0 +1,60 @@
+<!DOCTYPE html>
+<html lang="ko">
+<head>
+  <meta charset="UTF-8"><meta name="viewport" content="width=device-width,initial-scale=1">
+  <title>모두함께</title>
+  <link rel="stylesheet" href="/style.css">
+</head>
+<body>
+<%- include('_nav') %>
+<main>
+  <h1>🌿 모두함께</h1>
+  <p class="text-center text-muted" style="margin-bottom:24px">
+    모두가 함께 만들어가는 커뮤니티
+    · <span class="online-count"><span class="dot"></span> 접속 <span id="onlineCount">-</span>명</span>
+  </p>
+
+  <div class="flex justify-between items-center mb-4 flex-wrap gap-2">
+    <h2 style="margin:0">📋 게시판</h2>
+    <% if (typeof user !== 'undefined' && user) { %>
+      <a href="/newboard" class="btn btn-primary btn-sm">+ 새 뜰 만들기</a>
+    <% } %>
+  </div>
+
+  <div class="board-grid">
+    <% (boards||[]).forEach(b=>{ %>
+      <a href="/board/<%= b %>" class="board-card">
+        <span class="board-name">📂 <%= b %></span>
+        <span class="board-info">
+          글 <%= (stats[b]&&stats[b].posts)||0 %>개
+          <% if(stats[b]&&stats[b].last){ %>
+            · 최근 <%= new Date(stats[b].last).toLocaleDateString() %>
+          <% } %>
+        </span>
+      </a>
+    <% }) %>
+    <% if(!(boards&&boards.length)){ %>
+      <p class="text-muted" style="padding:16px">게시판이 없습니다.</p>
+    <% } %>
+  </div>
+
+  <div class="card mt-8">
+    <div class="section-title">🕐 최근 게시물</div>
+    <% (recent||[]).forEach(p=>{ %>
+      <div class="recent-post">
+        <a href="/board/<%= p.board %>/post/<%= p.id %>" class="recent-post-title"><%= p.title %></a>
+        <div class="recent-post-meta">
+          <span class="badge badge-primary"><%= p.board %></span>
+          <% if(p.author){ %><a href="/user/<%= p.author.username %>">@<%= p.author.nickname||p.author.username %></a><% } %>
+          <span><%= new Date(p.createdAt).toLocaleString() %></span>
+          <span>👍 <%= p.likes||0 %> · 💬 <%= (p.comments||[]).length %></span>
+        </div>
+      </div>
+    <% }) %>
+    <% if(!(recent&&recent.length)){ %>
+      <p class="text-muted" style="padding:12px">아직 게시물이 없습니다.</p>
+    <% } %>
+  </div>
+</main>
+</body>
+</html>

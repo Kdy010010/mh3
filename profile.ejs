@@ -1,0 +1,189 @@
+<!DOCTYPE html>
+<html lang="ko">
+<head>
+  <meta charset="UTF-8"><meta name="viewport" content="width=device-width,initial-scale=1">
+  <title>내 프로필</title>
+  <link rel="stylesheet" href="/style.css">
+</head>
+<body>
+<%- include('_nav') %>
+<main>
+  <!-- 프로필 헤더 -->
+  <div class="profile-header">
+    <div class="avatar"><%= (me.nickname||me.username).charAt(0).toUpperCase() %></div>
+    <div class="profile-info">
+      <div class="profile-name">
+        <%= me.nickname || me.username %>
+        <% if(me.role==='admin'){ %>
+          <span class="badge badge-admin">👑 운영자</span>
+        <% } %>
+      </div>
+      <div class="profile-username">@<%= me.username %></div>
+      <% if(me.bio){ %><p style="margin-top:6px;font-size:14px;color:var(--subtext)"><%= me.bio %></p><% } %>
+      <div class="profile-stats" style="margin-top:12px">
+        <div class="profile-stat"><span class="num"><%= (following||[]).length %></span><span class="lbl">팔로잉</span></div>
+        <div class="profile-stat"><span class="num"><%= (followers||[]).length %></span><span class="lbl">팔로워</span></div>
+        <div class="profile-stat"><span class="num"><%= (notis||[]).filter(n=>!n.read).length %></span><span class="lbl">미읽 알림</span></div>
+      </div>
+    </div>
+  </div>
+
+  <!-- 탭 -->
+  <div class="tabs">
+    <a href="#tab-noti" class="tab active" onclick="switchTab(event,'tab-noti')">🔔 알림</a>
+    <a href="#tab-dm" class="tab" onclick="switchTab(event,'tab-dm')">💬 DM</a>
+    <a href="#tab-follow" class="tab" onclick="switchTab(event,'tab-follow')">👥 팔로우</a>
+    <a href="#tab-edit" class="tab" onclick="switchTab(event,'tab-edit')">✏️ 프로필 수정</a>
+  </div>
+
+  <!-- ──── 알림 탭 ──── -->
+  <div id="tab-noti" class="tab-panel">
+    <div class="flex justify-between items-center mb-4 flex-wrap gap-2">
+      <h2 style="margin:0">알림 목록</h2>
+      <form action="/notifications/read" method="post">
+        <button type="submit" class="btn btn-ghost btn-sm">✓ 모두 읽음</button>
+      </form>
+    </div>
+    <% (notis||[]).forEach(n=>{ %>
+      <div class="noti-item <%= n.read?'':'unread' %>">
+        <span class="noti-icon">
+          <%
+            const icons={dm:'💬',comment:'🗨️',like:'👍',dislike:'👎',follow:'👤'};
+          %><%= icons[n.type]||'🔔' %>
+        </span>
+        <div class="noti-body">
+          <div class="noti-text">
+            <% if(n.type==='dm'){ %>
+              <a href="/user/<%= n.payload.from %>">@<%= n.payload.from %></a> 님의 DM:
+              "<%= (n.payload.message||'').slice(0,100) %>"
+            <% } else if(n.type==='comment'){ %>
+              <a href="/user/<%= n.payload.from %>">@<%= n.payload.from %></a> 님이
+              <a href="/board/<%= n.payload.board %>/post/<%= n.payload.postId %>">내 글</a>에 댓글을 남겼습니다.
+            <% } else if(n.type==='like'){ %>
+              <a href="/user/<%= n.payload.from %>">@<%= n.payload.from %></a> 님이
+              <a href="/board/<%= n.payload.board %>/post/<%= n.payload.postId %>">내 글</a>을 좋아합니다.
+            <% } else if(n.type==='dislike'){ %>
+              <a href="/user/<%= n.payload.from %>">@<%= n.payload.from %></a> 님이
+              <a href="/board/<%= n.payload.board %>/post/<%= n.payload.postId %>">내 글</a>에 싫어요를 눌렀습니다.
+            <% } else if(n.type==='follow'){ %>
+              <a href="/user/<%= n.payload.from %>">@<%= n.payload.from %></a> 님이 팔로우했습니다.
+            <% } %>
+          </div>
+          <div class="noti-time"><%= new Date(n.createdAt).toLocaleString() %> · <%= n.read?'읽음':'미확인' %></div>
+        </div>
+      </div>
+    <% }) %>
+    <% if(!(notis&&notis.length)){ %>
+      <p class="text-muted text-center" style="padding:30px">알림이 없습니다.</p>
+    <% } %>
+  </div>
+
+  <!-- ──── DM 탭 ──── -->
+  <div id="tab-dm" class="tab-panel hidden">
+    <h2>DM 내역 (최근 100개)</h2>
+    <%
+      // 상대별 그룹
+      const peers={};
+      (dms||[]).forEach(m=>{
+        const peer=m.from===me.username?m.to:m.from;
+        if(!peers[peer]) peers[peer]={peer,msgs:[]};
+        peers[peer].msgs.push(m);
+      });
+      const peerList=Object.values(peers).sort((a,b)=>{
+        const la=a.msgs[a.msgs.length-1].createdAt;
+        const lb=b.msgs[b.msgs.length-1].createdAt;
+        return new Date(lb)-new Date(la);
+      });
+    %>
+    <% peerList.forEach(({peer,msgs})=>{ %>
+      <div class="card" style="margin:10px 0;cursor:pointer" onclick="openDm('<%= peer %>')">
+        <div class="flex justify-between items-center">
+          <a href="/user/<%= peer %>" onclick="event.stopPropagation()">👤 @<%= peer %></a>
+          <span class="text-muted" style="font-size:12px"><%= new Date(msgs[msgs.length-1].createdAt).toLocaleString() %></span>
+        </div>
+        <p style="font-size:13px;color:var(--subtext);margin-top:4px;overflow:hidden;white-space:nowrap;text-overflow:ellipsis">
+          <%= msgs[msgs.length-1].from===me.username?'나: ':'' %><%= msgs[msgs.length-1].message.slice(0,80) %>
+        </p>
+      </div>
+    <% }) %>
+    <% if(!peerList.length){ %>
+      <p class="text-muted text-center" style="padding:30px">DM 내역이 없습니다.</p>
+    <% } %>
+  </div>
+
+  <!-- ──── 팔로우 탭 ──── -->
+  <div id="tab-follow" class="tab-panel hidden">
+    <div style="display:grid;grid-template-columns:1fr 1fr;gap:20px">
+      <div>
+        <h3>팔로잉 (<%= (following||[]).length %>)</h3>
+        <% (following||[]).forEach(u=>{ %>
+          <div class="card" style="padding:10px 14px;margin:8px 0;display:flex;justify-content:space-between;align-items:center">
+            <a href="/user/<%= u %>">@<%= u %></a>
+            <form action="/unfollow/<%= u %>" method="post" style="margin:0">
+              <button type="submit" class="btn btn-ghost btn-xs">언팔</button>
+            </form>
+          </div>
+        <% }) %>
+        <% if(!(following&&following.length)){ %><p class="text-muted">팔로잉 없음</p><% } %>
+      </div>
+      <div>
+        <h3>팔로워 (<%= (followers||[]).length %>)</h3>
+        <% (followers||[]).forEach(u=>{ %>
+          <div class="card" style="padding:10px 14px;margin:8px 0">
+            <a href="/user/<%= u %>">@<%= u %></a>
+          </div>
+        <% }) %>
+        <% if(!(followers&&followers.length)){ %><p class="text-muted">팔로워 없음</p><% } %>
+      </div>
+    </div>
+  </div>
+
+  <!-- ──── 프로필 수정 탭 ──── -->
+  <div id="tab-edit" class="tab-panel hidden">
+    <div class="card" style="max-width:480px">
+      <h2>프로필 수정</h2>
+      <form method="post" action="/profile">
+        <div class="field">
+          <label>아이디</label>
+          <input type="text" value="@<%= me.username %>" disabled style="opacity:.6">
+        </div>
+        <div class="field">
+          <label>닉네임 <small>(최대 20자)</small></label>
+          <input type="text" name="nickname" value="<%= me.nickname||'' %>" maxlength="20" required>
+        </div>
+        <div class="field">
+          <label>자기소개 <small>(최대 300자)</small></label>
+          <textarea name="bio" maxlength="300"><%= me.bio||'' %></textarea>
+        </div>
+        <button type="submit" class="btn btn-primary">저장하기</button>
+      </form>
+    </div>
+  </div>
+</main>
+
+<script>
+function switchTab(e, id){
+  e.preventDefault();
+  document.querySelectorAll('.tab-panel').forEach(p=>p.classList.add('hidden'));
+  document.querySelectorAll('.tab').forEach(t=>t.classList.remove('active'));
+  document.getElementById(id).classList.remove('hidden');
+  e.currentTarget.classList.add('active');
+  history.replaceState(null,'','#'+id);
+}
+// URL hash로 탭 복원
+(function(){
+  const h=location.hash.replace('#','');
+  if(h&&document.getElementById(h)){
+    document.querySelectorAll('.tab-panel').forEach(p=>p.classList.add('hidden'));
+    document.getElementById(h).classList.remove('hidden');
+    document.querySelectorAll('.tab').forEach(t=>t.classList.remove('active'));
+    document.querySelector(`[href="#${h}"]`)&&document.querySelector(`[href="#${h}"]`).classList.add('active');
+  }
+})();
+
+function openDm(peer){
+  location.href='/user/'+encodeURIComponent(peer)+'#dm';
+}
+</script>
+</body>
+</html>

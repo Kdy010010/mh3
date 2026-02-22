@@ -1,0 +1,35 @@
+<!DOCTYPE html>
+<html lang="ko">
+<head>
+  <meta charset="UTF-8"><meta name="viewport" content="width=device-width,initial-scale=1">
+  <title>DM 대화 열람</title>
+  <link rel="stylesheet" href="/style.css">
+</head>
+<body>
+<%- include('_nav') %>
+<main>
+  <div class="flex justify-between items-center mb-4 flex-wrap gap-2">
+    <h1 style="margin:0">💬 @<%= userA %> ↔ @<%= userB %></h1>
+    <a href="/admin/dms" class="btn btn-ghost btn-sm">← 목록</a>
+  </div>
+
+  <div class="alert alert-warning">👁️ 운영자 전용 DM 열람 모드</div>
+
+  <div class="chat-log" style="height:70vh;flex-direction:column-reverse;justify-content:flex-end">
+    <% (thread||[]).forEach(m=>{ %>
+      <div class="msg <%= m.from===userA?'me':'peer' %>" style="max-width:80%">
+        <div class="sender-name">@<%= m.from %></div>
+        <div class="bubble"><%= m.message %></div>
+        <div class="msg-time"><%= new Date(m.createdAt).toLocaleString() %></div>
+      </div>
+    <% }) %>
+    <% if(!thread||!thread.length){ %>
+      <p class="text-muted text-center" style="padding:40px">대화 내용이 없습니다.</p>
+    <% } %>
+  </div>
+</main>
+<script>
+  document.querySelector('.chat-log').scrollTop=document.querySelector('.chat-log').scrollHeight;
+</script>
+</body>
+</html>

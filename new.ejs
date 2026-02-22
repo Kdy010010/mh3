@@ -1,0 +1,37 @@
+<!DOCTYPE html>
+<html lang="ko">
+<head>
+  <meta charset="UTF-8"><meta name="viewport" content="width=device-width,initial-scale=1">
+  <title>새 글 작성 – <%= board %></title>
+  <link rel="stylesheet" href="/style.css">
+</head>
+<body>
+<%- include('_nav') %>
+<main>
+  <div style="max-width:700px;margin:0 auto">
+    <h1>✏️ 새 글 작성</h1>
+    <span class="badge badge-primary" style="display:inline-block;margin-bottom:16px">📂 <%= board %></span>
+    <div class="card">
+      <form action="/board/<%= board %>/posts" method="post" enctype="multipart/form-data">
+        <div class="field">
+          <label>제목 <span style="color:var(--danger)">*</span></label>
+          <input type="text" name="title" required maxlength="200" placeholder="제목을 입력하세요">
+        </div>
+        <div class="field">
+          <label>내용 <span style="color:var(--danger)">*</span></label>
+          <textarea name="content" required placeholder="내용을 입력하세요…" style="min-height:240px"></textarea>
+        </div>
+        <div class="field">
+          <label>첨부파일 <small style="font-weight:400">(선택, 최대 20MB)</small></label>
+          <input type="file" name="file">
+        </div>
+        <div class="flex gap-2 flex-wrap">
+          <button type="submit" class="btn btn-primary">📝 작성하기</button>
+          <a href="/board/<%= board %>" class="btn btn-ghost">취소</a>
+        </div>
+      </form>
+    </div>
+  </div>
+</main>
+</body>
+</html>
